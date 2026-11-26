@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREE FIRE TOP UP BD</title>
+<style>
+  :root { --bg:#090b10; --panel:#141923; --red:#d3c3c3; --gold:#ffbd45; --muted:#aab3c2; --line:#293140; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui, sans-serif; }
+  body { background:#090b10; color:#f7f8fb; padding-bottom:50px; }
+  header { padding:18px; text-align:center; border-bottom:1px solid var(--line); }
+  .logo { font-weight:900; font-size:28px; }
+  .logo span { color:var(--gold); }
+  .wrap { max-width:850px; margin:auto; padding:16px; }
+  .notice { background:#241719; border:1px solid #693035; border-radius:10px; padding:11px; color:#ffd5d5; font-size:13px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:18px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:9px; }
+  .pkg { background:#161c28; border:1px solid var(--line); border-radius:11px; padding:13px; text-align:left; color:#fff; cursor:pointer; }
+  .pkg.selected { border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
+  .price { color:var(--gold); font-weight:bold; margin-top:5px; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:18px; }
+  label { display:block; font-size:13px; color:#dce2ec; margin:11px 0 5px; }
+  input, select { width:100%; padding:11px; border-radius:9px; border:1px solid #364052; background:#0c1119; color:#fff; font-size:14px; }
+  .btn { width:100%; border:0; border-radius:10px; padding:13px; background:linear-gradient(90deg,#ff3434,#ff6b37); color:#fff; font-size:15px; font-weight:bold; margin-top:14px; cursor:pointer; }
+  .summary { display:none; margin-top:14px; padding:12px; border-radius:10px; background:#10251c; border:1px solid #286344; font-size:14px; font-weight:bold; color:#86efac; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FREE FIRE <span>TOP UP BD</span></div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="noticeText">🔥 প্যাকেজ সিলেক্ট করে Player ID ও TrxID দিয়ে অর্ডার দিন।</div>
+  <h2>💎 Diamond & Membership Package</h2>
+  <div class="grid" id="pkgGrid"></div>
+
+  <div class="box">
+    <h2 style="margin-top:0">অর্ডার ফর্ম</h2>
+    <label for="playerId">Player ID</label>
+    <input id="playerId" inputmode="numeric" placeholder="আপনার Player ID">
+
+    <label for="selectedPkg">নির্বাচিত প্যাকেজ</label>
+    <input id="selectedPkg" readonly placeholder="উপর থেকে সিলেক্ট করুন">
+
+    <label for="payMethod">পেমেন্ট পদ্ধতি (bKash নম্বর: <span id="payNumShow" style="color:#ffbd45">01700-000000</span>)</label>
+    <select id="payMethod">
+      <option value="bKash">bKash</option>
+    </select>
+
+    <label for="senderNum">সেন্ডার নম্বর</label>
+    <input id="senderNum" inputmode="tel" placeholder="01XXXXXXXXX">
+
+    <label for="trxId">Transaction ID (TrxID)</label>
+    <input id="trxId" placeholder="TrxID লিখুন">
+
+    <button class="btn" id="submitOrder" type="button">অর্ডার কনফার্ম করুন</button>
+    <div class="summary" id="orderSummary"></div>
+  </div>
+</main>
+
+<script>
+  /** @typedef {{ n: string, p: number }} PkgItem */
+  /** @typedef {{ uid: string, pkg: string, p: number, pay: string, snd: string, trx: string, st: string }} OrderItem */
+
+  const K = { pkg: 'ff_pkgs', ord: 'ff_ords', cfg: 'ff_cfg' };
+
+  /** @type {PkgItem[]} */
+  let pkgs = JSON.parse(localStorage.getItem(K.pkg) || '[{"n":"25 Diamond","p":20},{"n":"50 Diamond","p":35},{"n":"115 Diamond","p":78},{"n":"240 Diamond","p":156},{"n":"Weekly Lite","p":40},{"n":"1X Weekly","p":155},{"n":"Monthly","p":770}]');
+
+  /** @type {OrderItem[]} */
+  let ords = JSON.parse(localStorage.getItem(K.ord) || '[]');
+
+  let cfg = JSON.parse(localStorage.getItem(K.cfg) || '{"num":"01700-000000","pass":"admin123"}');
+
+  /** @type {PkgItem | null} */
+  let chosen = null;
+
+  /** @param {string} id */
+  const el = (id) => document.getElementById(id);
+
+  function renderStore() {
+    pkgs = JSON.parse(localStorage.getItem(K.pkg) || JSON.stringify(pkgs));
+    cfg = JSON.parse(localStorage.getItem(K.cfg) || JSON.stringify(cfg));
+    el('payNumShow').textContent = cfg.num;
+
+    const grid = el('pkgGrid');
+    grid.innerHTML = '';
+    pkgs.forEach((/** @type {PkgItem} */ item) => {
+      const b = document.createElement('button');
+      b.className = 'pkg';
+      b.type = 'button';
+      b.innerHTML = '<b>' + item.n + '</b><div class="price">৳' + item.p + '</div>';
+      b.onclick = () => {
+        document.querySelectorAll('.pkg').forEach((x) => x.classList.remove('selected'));
+        b.classList.add('selected');
+        chosen = item;
+        /** @type {HTMLInputElement} */ (el('selectedPkg')).value = item.n + ' - ৳' + item.p;
+      };
+      grid.appendChild(b);
+    });
+  }
+
+  el('submitOrder').onclick = () => {
+    const uid = /** @type {HTMLInputElement} */ (el('playerId')).value.trim();
+    const snd = /** @type {HTMLInputElement} */ (el('senderNum')).value.trim();
+    const trx = /** @type {HTMLInputElement} */ (el('trxId')).value.trim();
+    if (!uid || !chosen || !snd || !trx) {
+      alert('সব তথ্য পূরণ করুন!');
+      return;
+    }
+    ords = JSON.parse(localStorage.getItem(K.ord) || '[]');
+    ords.unshift({ uid, pkg: chosen.n, p: chosen.p, pay: 'bKash', snd, trx, st: 'Pending' });
+    localStorage.setItem(K.ord, JSON.stringify(ords));
+    el('orderSummary').textContent = 'shuceshful';
+    el('orderSummary').style.display = 'block';
+    /** @type {HTMLInputElement} */ (el('trxId')).value = '';
+  };
+
+  window.addEventListener('storage', renderStore);
+  renderStore();
+</script>
+</body>
+</html>
